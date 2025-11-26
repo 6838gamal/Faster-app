@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم مُحسّن سرعة سلة</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            text-align: right;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #007bff;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        .report-box {
+            margin-top: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #e9ecef;
+        }
+        .score {
+            font-size: 2em;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .improvement {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #28a745;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>لوحة تحكم مُحسّن سرعة سلة (تجريبي)</h1>
+        <p>هذه الواجهة البسيطة تحاكي تفاعل تطبيقك مع الواجهة الخلفية (FastAPI).</p>
+
+        <div class="form-group">
+            <label for="merchantId">معرف التاجر (Merchant ID):</label>
+            <input type="number" id="merchantId" value="12345" required>
+        </div>
+        <div class="form-group">
+            <label for="storeUrl">رابط المتجر (Store URL):</label>
+            <input type="text" id="storeUrl" value="https://example.salla.sa" required>
+        </div>
+        <div class="form-group">
+            <label for="accessToken">رمز الوصول (Access Token):</label>
+            <input type="text" id="accessToken" value="FAKE_ACCESS_TOKEN_FOR_DEMO" required>
+        </div>
+
+        <button onclick="startInitialAnalysis()">1. بدء التحليل الأولي (قبل)</button>
+        <button onclick="startOptimization()" disabled id="optimizeBtn">2. بدء التحسين والمعالجة</button>
+        <button onclick="getReport()" id="reportBtn">3. جلب التقرير</button>
+
+        <div class="report-box">
+            <h2>حالة وتقرير المتجر</h2>
+            <p id="statusMessage">الحالة: في انتظار البدء...</p>
+            <div id="reportDetails"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = "http://127.0.0.1:8000/api/v1"; // يجب تعديل هذا الرابط عند النشر
+        const statusMessage = document.getElementById('statusMessage');
+        const reportDetails = document.getElementById('reportDetails');
+        const optimizeBtn = document.getElementById('optimizeBtn');
+
+        function getMerchantData() {
+            return {
+                merchant_id: parseInt(document.getElementById('merchantId').value),
+                store_url: document.getElementById('storeUrl').value,
+                access_token: document.getElementById('accessToken').value
+            };
+        }
+
+        async function startInitialAnalysis() {
+            const data = getMerchantData();
+            statusMessage.innerHTML = 'الحالة: جاري بدء التحليل الأولي...';
+            reportDetails.innerHTML = '';
+            optimizeBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${BASE_URL}/analyze/initial`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    statusMessage.innerHTML = `الحالة: ${result.message}. جاري جلب تقرير PageSpeed...`;
+                    // نبدأ في جلب التقرير بشكل متكرر لمتابعة حالة التحليل الأولي
+                    setTimeout(() => pollReport(data.merchant_id), 5000); 
+                } else {
+                    statusMessage.innerHTML = `<span class="error">خطأ: ${result.detail || result.message}</span>`;
+                }
+            } catch (error) {
+                statusMessage.innerHTML = `<span class="error">خطأ في الاتصال بالخادم: ${error.message}</span>`;
+            }
+        }
+
+        async function startOptimization() {
+            const data = getMerchantData();
+            statusMessage.innerHTML = 'الحالة: جاري بدء عملية التحسين (جلب الصور ومعالجتها)...';
+            reportDetails.innerHTML = '';
+            optimizeBtn.disabled = true;
+
+            try {
+                const response = await fetch(`${BASE_URL}/optimize/start/${data.merchant_id}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const result = await response.json();
+                if (response.ok) {
+                    statusMessage.innerHTML = `الحالة: ${result.message}. جاري معالجة الصور...`;
+                    // نبدأ في جلب التقرير بشكل متكرر لمتابعة حالة المعالجة
+                    setTimeout(() => pollReport(data.merchant_id), 5000); 
+                } else {
+                    statusMessage.innerHTML = `<span class="error">خطأ: ${result.detail || result.message}</span>`;
+                }
+            } catch (error) {
+                statusMessage.innerHTML = `<span class="error">خطأ في الاتصال بالخادم: ${error.message}</span>`;
+            }
+        }
+
+        async function getReport() {
+            const data = getMerchantData();
+            statusMessage.innerHTML = 'الحالة: جاري جلب التقرير...';
+
+            try {
+                const response = await fetch(`${BASE_URL}/report/${data.merchant_id}`);
+                const result = await response.json();
+
+                if (response.ok) {
+                    statusMessage.innerHTML = `الحالة: ${result.status}`;
+                    displayReport(result);
+                    
+                    if (result.status === "initial_analysis_completed") {
+                        optimizeBtn.disabled = false;
+                    } else if (result.status === "completed") {
+                        optimizeBtn.disabled = true;
+                    }
+                } else {
+                    statusMessage.innerHTML = `<span class="error">خطأ: ${result.detail || result.message}</span>`;
+                }
+            } catch (error) {
+                statusMessage.innerHTML = `<span class="error">خطأ في الاتصال بالخادم: ${error.message}</span>`;
+            }
+        }
+
+        function displayReport(report) {
+            let html = '';
+            if (report.initial_score !== undefined) {
+                html += `<h3>تقرير الأداء (قبل)</h3>
+                         <p>الدرجة: <span class="score">${report.initial_score}</span> من 100</p>`;
+            }
+
+            if (report.final_score !== undefined) {
+                html += `<h3>تقرير الأداء (بعد)</h3>
+                         <p>الدرجة: <span class="score">${report.final_score}</span> من 100</p>
+                         <h3>التحسن</h3>
+                         <p>الفرق: <span class="improvement">+${report.improvement}</span> نقطة</p>`;
+            } else if (report.status === "processing" || report.status === "processing_images_pending") {
+                html += `<p>جاري العمل على التحسين. يرجى المحاولة لاحقاً.</p>`;
+            } else if (report.status === "completed_with_error") {
+                html += `<p class="error">اكتملت العملية مع خطأ في التحليل النهائي. يرجى مراجعة سجلات الخادم.</p>`;
+            }
+            
+            reportDetails.innerHTML = html;
+        }
+
+        function pollReport(merchantId) {
+            // وظيفة لجلب التقرير بشكل متكرر حتى تكتمل المرحلة
+            getReport().then(() => {
+                const currentStatus = statusMessage.innerText.replace('الحالة: ', '').split('.')[0];
+                if (currentStatus !== "completed" && currentStatus !== "initial_analysis_completed" && currentStatus !== "completed_with_error") {
+                    setTimeout(() => pollReport(merchantId), 10000); // استطلاع كل 10 ثوانٍ
+                }
+            });
+        }
+    </script>
+</body>
+</html>
